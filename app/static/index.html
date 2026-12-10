@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radar de IA e Tecnologia</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">📡 Radar de IA e Tecnologia</div>
+  <nav class="tabs">
+    <button data-tab="review" class="active">Revisão e exportação</button>
+    <button data-tab="sources">Fontes</button>
+    <button data-tab="runs">Execuções</button>
+    <button data-tab="settings">Configurações</button>
+  </nav>
+  <div class="collect">
+    <span id="collect-status" class="muted"></span>
+    <button id="btn-collect" class="primary">⟳ Coletar agora</button>
+  </div>
+</header>
+
+<!-- ================= REVISÃO ================= -->
+<main id="tab-review" class="tab active">
+  <aside class="filters">
+    <h3>Filtros</h3>
+    <label>Período
+      <select id="f-period">
+        <option value="24h">Últimas 24 horas</option>
+        <option value="3d">Últimos 3 dias</option>
+        <option value="7d" selected>Últimos 7 dias</option>
+        <option value="30d">Últimos 30 dias</option>
+        <option value="all">Tudo</option>
+        <option value="custom">Personalizado…</option>
+      </select>
+    </label>
+    <div id="f-custom" class="row hidden">
+      <input type="date" id="f-from"> <input type="date" id="f-to">
+    </div>
+    <label>Busca <input type="search" id="f-q" placeholder="palavras no título ou resumo"></label>
+    <div class="checks">
+      <label class="inline"><input type="checkbox" id="f-unread"> Só não lidos</label>
+      <label class="inline"><input type="checkbox" id="f-starred"> Só favoritos</label>
+    </div>
+    <details open><summary>Categorias</summary><div id="f-categories" class="chiplist"></div></details>
+    <details><summary>Grupos de fontes</summary><div id="f-groups" class="chiplist"></div></details>
+    <details><summary>Tipo</summary><div id="f-types" class="chiplist"></div></details>
+    <details><summary>Fontes</summary><div id="f-sources" class="chiplist small"></div></details>
+    <button id="btn-clear" class="link">Limpar filtros</button>
+  </aside>
+
+  <section class="content">
+    <div class="cards">
+      <div class="card"><div class="num" id="s-total">0</div><div>itens no filtro</div></div>
+      <div class="card"><div class="num" id="s-unread">0</div><div>não lidos</div></div>
+      <div class="card"><div class="num" id="s-sources">0</div><div>fontes com itens</div></div>
+      <div class="card"><div class="num" id="s-selected">0</div><div>selecionados</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>O que chegou, por categoria</h3><span class="muted">clique numa barra para filtrar</span></div>
+      <div id="cat-bars" class="bars"></div>
+      <div class="two-cols">
+        <div><h4>Fontes que mais publicaram</h4><div id="src-bars" class="bars small"></div></div>
+        <div><h4>Por dia</h4><div id="day-bars" class="bars small"></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Resumo do período</h3>
+        <div>
+          <button id="btn-digest">Gerar resumo</button>
+          <button id="btn-digest-ai" title="Requer chave da API da Anthropic">✨ Gerar com IA</button>
+        </div>
+      </div>
+      <div id="digest" class="digest muted">Gere um resumo dos itens filtrados (ou selecionados). Ele pode ir junto na exportação em Markdown e PDF.</div>
+    </div>
+
+    <div class="panel">
+      <div class="toolbar">
+        <label class="inline"><input type="checkbox" id="sel-page"> Página</label>
+        <button id="sel-all" class="link">Selecionar todos os filtrados</button>
+        <button id="sel-none" class="link">Limpar seleção</button>
+        <span class="sep"></span>
+        <button data-bulk="read">Marcar lido</button>
+        <button data-bulk="star">★ Favoritar</button>
+        <button data-bulk="delete" class="danger">Excluir</button>
+        <button id="btn-ai-sum" title="Requer chave da API da Anthropic">✨ Resumir com IA</button>
+        <span class="sep"></span>
+        <select id="sort"><option value="date">Mais recentes</option><option value="category">Por categoria</option><option value="source">Por fonte</option></select>
+      </div>
+      <div id="items" class="items"></div>
+      <div class="pager"><button id="prev">‹ Anterior</button><span id="page-info"></span><button id="next">Próxima ›</button></div>
+    </div>
+
+    <div class="panel export">
+      <h3>Exportar</h3>
+      <div class="row">
+        <label>O quê
+          <select id="ex-scope"><option value="selected">Somente selecionados</option><option value="filtered">Todos os itens filtrados</option></select>
+        </label>
+        <label>Formato
+          <select id="ex-format"><option value="md">Markdown (.md)</option><option value="pdf">PDF</option><option value="csv">CSV (Excel)</option><option value="json">JSON</option></select>
+        </label>
+        <label>Título <input id="ex-title" value="Notícias de IA e Tecnologia"></label>
+      </div>
+      <div class="row">
+        <label class="inline"><input type="checkbox" id="ex-digest" checked> Incluir o resumo do período (MD/PDF)</label>
+        <label class="inline"><input type="checkbox" id="ex-read"> Marcar exportados como lidos</label>
+        <button id="btn-export" class="primary">⬇ Exportar</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= FONTES ================= -->
+<main id="tab-sources" class="tab">
+  <section class="content wide">
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Fontes cadastradas <span id="src-count" class="muted"></span></h3>
+        <div>
+          <input type="search" id="src-filter" placeholder="filtrar fontes">
+          <button id="btn-new-source" class="primary">+ Nova fonte</button>
+          <button id="btn-src-export">Exportar lista</button>
+          <label class="button">Importar lista<input type="file" id="src-import" accept=".json" hidden></label>
+          <button id="btn-src-restore" title="Recoloca as fontes padrão removidas">Restaurar padrão</button>
+        </div>
+      </div>
+      <table class="table" id="src-table">
+        <thead><tr><th>Ativa</th><th>Nome</th><th>Tipo</th><th>Grupo</th><th>Categoria padrão</th><th>Itens</th><th>Última coleta</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- ================= EXECUÇÕES ================= -->
+<main id="tab-runs" class="tab">
+  <section class="content wide">
+    <div class="panel">
+      <h3>Histórico de coletas</h3>
+      <table class="table" id="runs-table">
+        <thead><tr><th>Início</th><th>Origem</th><th>Novos itens</th><th>Fontes com erro</th><th>Detalhes</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- ================= CONFIGURAÇÕES ================= -->
+<main id="tab-settings" class="tab">
+  <section class="content narrow">
+    <form id="settings-form" class="panel">
+      <h3>Coleta agendada</h3>
+      <label class="inline"><input type="checkbox" name="schedule_enabled"> Coletar automaticamente enquanto o app estiver aberto</label>
+      <label>Intervalo (horas) <input type="number" name="schedule_hours" min="0.25" step="0.25"></label>
+      <p class="muted" id="next-run"></p>
+      <h3>Resumos com IA (opcional)</h3>
+      <p class="muted">Sem chave, o app gera resumos automáticos a partir do texto da notícia, sem custo. Com uma chave da API da Anthropic, os resumos são escritos pelo Claude em português.</p>
+      <label>Chave da API da Anthropic <input type="password" name="anthropic_api_key" placeholder="sk-ant-..." autocomplete="off"></label>
+      <label>Modelo <input name="anthropic_model"></label>
+      <label class="inline"><input type="checkbox" name="ai_summaries"> Resumir automaticamente os itens novos a cada coleta</label>
+      <label>Máximo de resumos com IA por coleta <input type="number" name="ai_max_per_run" min="0"></label>
+      <h3>Armazenamento</h3>
+      <label>Apagar itens com mais de (dias, 0 = nunca; favoritos são mantidos) <input type="number" name="retention_days" min="0"></label>
+      <button class="primary">Salvar configurações</button>
+    </form>
+  </section>
+</main>
+
+<!-- ================= MODAL FONTE ================= -->
+<dialog id="src-dialog">
+  <form id="src-form" method="dialog">
+    <h3 id="src-dialog-title">Nova fonte</h3>
+    <input type="hidden" name="id">
+    <label>Nome <input name="name" required></label>
+    <label>Tipo
+      <select name="type">
+        <option value="rss">Feed RSS / Atom</option>
+        <option value="youtube">Canal do YouTube</option>
+        <option value="site">Site (página de notícias/blog)</option>
+      </select>
+    </label>
+    <label>URL <input name="url" required placeholder="https://..."></label>
+    <p class="muted hint" id="type-hint"></p>
+    <div class="row">
+      <label>Grupo <input name="group_name" list="groups-list" required></label>
+      <label>Categoria padrão <select name="category"></select></label>
+    </div>
+    <div class="row">
+      <label>Idioma <select name="language"><option value="en">Inglês</option><option value="pt">Português</option><option value="es">Espanhol</option><option value="other">Outro</option></select></label>
+      <label>Itens por coleta <input type="number" name="max_items" min="1" max="200"></label>
+      <label class="inline"><input type="checkbox" name="enabled"> Ativa</label>
+    </div>
+    <label>Observações <input name="notes"></label>
+    <div id="test-result" class="test-result"></div>
+    <div class="dialog-actions">
+      <button type="button" id="btn-test">Testar fonte</button>
+      <span class="sep"></span>
+      <button type="button" id="btn-cancel">Cancelar</button>
+      <button type="submit" class="primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+<datalist id="groups-list"></datalist>
+<div id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
