@@ -4,9 +4,11 @@ from __future__ import annotations
 import csv
 import io
 import json
+import logging
 from datetime import datetime
 from pathlib import Path
 
+logging.getLogger("fontTools").setLevel(logging.WARNING)  # evita logs ruidosos ao gerar PDF
 FONT_DIR = Path(__file__).resolve().parent / "fonts"
 
 FIELDS = ["title", "url", "source_name", "source_group", "category", "tags", "published", "author", "summary"]
